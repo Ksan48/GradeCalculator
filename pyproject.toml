@@ -1,7 +1,17 @@
 [project]
 name = "gradecalculator"
 version = "0.1.0"
-description = "Add your description here"
+description = "Interactive terminal grade calculator with weighted course categories and progress estimates."
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.10"
 dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+gradecalculator = "gradecalculator.cli:main"
+
+[tool.pytest.ini_options]
+python_files = ["tests/test_*.py"]
+addopts = "-q"

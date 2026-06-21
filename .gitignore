@@ -1,10 +1,30 @@
 # Python-generated files
 __pycache__/
-*.py[oc]
+*.py[cod]
+*.pyd
+*.pyo
+*.pyo
+*.py[cod]
+*.so
+
+# Distribution / packaging
 build/
 dist/
 wheels/
 *.egg-info
+.eggs/
 
 # Virtual environments
+.env
 .venv
+venv/
+ENV/
+
+# Pytest
+.pytest_cache/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+.DS_Store

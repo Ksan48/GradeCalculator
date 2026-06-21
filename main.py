@@ -1,5 +1,4 @@
-def main():
-    print("Hello from gradecalculator!")
+from gradecalculator import main
 
 
 if __name__ == "__main__":
