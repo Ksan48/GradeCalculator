@@ -3,14 +3,9 @@
 ## What was built
 
 - Interactive command-line grade calculator for Python.
-- Fixed course weights used by default:
-  - Attendance: 5%
-  - Assignments: 20%
-  - Quizzes: 10%
-  - Exam 1: 20%
-  - Exam 2: 20%
-  - Final Exam: 25%
+- Manual course category weight entry is required; category weights are not pre-populated.
 - CLI prompts allow manual entry of completed assignments and optional extra credit.
+- Default grade ranges are used for letters: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, E ≥ 0.
 - Calculates:
   - current weighted average for completed work
   - current course percent so far

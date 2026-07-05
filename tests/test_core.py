@@ -1,18 +1,16 @@
 from gradecalculator.core import (
     AssignmentRecord,
     calculate_grade_summary,
-    DEFAULT_CATEGORY_WEIGHTS,
     letter_grade,
 )
 
 
 def test_letter_grade_thresholds() -> None:
-    assert letter_grade(98.0) == "A+"
-    assert letter_grade(94.0) == "A"
-    assert letter_grade(91.0) == "A-"
-    assert letter_grade(85.0) == "B"
-    assert letter_grade(74.0) == "C"
-    assert letter_grade(58.0) == "F"
+    assert letter_grade(98.0) == "A"
+    assert letter_grade(89.0) == "B"
+    assert letter_grade(79.0) == "C"
+    assert letter_grade(69.0) == "D"
+    assert letter_grade(59.0) == "E"
 
 
 def test_calculate_grade_summary_with_completed_assignments() -> None:
@@ -21,9 +19,17 @@ def test_calculate_grade_summary_with_completed_assignments() -> None:
         AssignmentRecord(name="Q1", category="Quizzes", earned=18, possible=20),
     ]
 
-    summary = calculate_grade_summary(assignments, DEFAULT_CATEGORY_WEIGHTS)
+    weights = {
+        "Attendance": 0.05,
+        "Assignments": 0.20,
+        "Quizzes": 0.10,
+        "Exam 1": 0.20,
+        "Exam 2": 0.20,
+        "Final Exam": 0.25,
+    }
+    summary = calculate_grade_summary(assignments, weights)
 
-    assert summary.completed_weight == DEFAULT_CATEGORY_WEIGHTS["Assignments"] + DEFAULT_CATEGORY_WEIGHTS["Quizzes"]
+    assert summary.completed_weight == 0.2 + 0.1
     assert summary.current_course_percent > 0
     assert summary.normalized_current_grade > 0
     assert summary.projected_max_percent >= summary.projected_min_percent
@@ -51,8 +57,16 @@ def test_calculate_grade_summary_with_missing_assignments() -> None:
         AssignmentRecord(name="Attendance1", category="Attendance", earned=5, possible=5),
     ]
 
-    summary = calculate_grade_summary(assignments, DEFAULT_CATEGORY_WEIGHTS)
+    weights = {
+        "Attendance": 0.05,
+        "Assignments": 0.20,
+        "Quizzes": 0.10,
+        "Exam 1": 0.20,
+        "Exam 2": 0.20,
+        "Final Exam": 0.25,
+    }
+    summary = calculate_grade_summary(assignments, weights)
 
-    assert summary.completed_weight == DEFAULT_CATEGORY_WEIGHTS["Attendance"]
+    assert summary.completed_weight == 0.05
     assert summary.projected_min_percent == summary.current_course_percent
     assert summary.projected_max_percent > summary.projected_min_percent

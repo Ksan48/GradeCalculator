@@ -2,29 +2,35 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional
 
 DEFAULT_GRADE_SCALE = {
-    "A+": 97.0,
-    "A": 93.0,
-    "A-": 90.0,
-    "B+": 87.0,
-    "B": 83.0,
-    "B-": 80.0,
-    "C+": 77.0,
-    "C": 73.0,
-    "C-": 70.0,
-    "D+": 67.0,
-    "D": 63.0,
-    "D-": 60.0,
-    "F": 0.0,
+    "A": 90.0,
+    "B": 80.0,
+    "C": 70.0,
+    "D": 60.0,
+    "E": 0.0,
 }
 
-DEFAULT_CATEGORY_WEIGHTS = {
-    "Attendance": 0.05,
-    "Assignments": 0.20,
-    "Quizzes": 0.10,
-    "Exam 1": 0.20,
-    "Exam 2": 0.20,
-    "Final Exam": 0.25,
-}
+
+def validate_grade_scale(grade_scale: Dict[str, float]) -> None:
+    if not grade_scale:
+        raise ValueError("Grade scale must not be empty.")
+    sorted_thresholds = sorted(grade_scale.items(), key=lambda item: -item[1])
+    previous_threshold = 101.0
+    for letter, threshold in sorted_thresholds:
+        if threshold >= previous_threshold:
+            raise ValueError("Grade scale thresholds must be strictly descending.")
+        if threshold < 0.0 or threshold > 100.0:
+            raise ValueError("Grade scale thresholds must be between 0 and 100.")
+        previous_threshold = threshold
+
+
+def letter_grade(score: float, grade_scale: Optional[Dict[str, float]] = None) -> str:
+    grade_scale = grade_scale or DEFAULT_GRADE_SCALE
+    validate_grade_scale(grade_scale)
+    score = clamp_percentage(score)
+    for letter, threshold in sorted(grade_scale.items(), key=lambda item: -item[1]):
+        if score >= threshold:
+            return letter
+    return "F"
 
 
 @dataclass
@@ -55,15 +61,6 @@ def clamp_percentage(value: float) -> float:
     return max(0.0, min(100.0, value))
 
 
-def letter_grade(score: float, grade_scale: Optional[Dict[str, float]] = None) -> str:
-    grade_scale = grade_scale or DEFAULT_GRADE_SCALE
-    score = clamp_percentage(score)
-    for letter, threshold in sorted(grade_scale.items(), key=lambda item: -item[1]):
-        if score >= threshold:
-            return letter
-    return "F"
-
-
 def normalize_weights(weights: Dict[str, float]) -> Dict[str, float]:
     total = sum(weights.values())
     if total <= 0:
@@ -88,8 +85,10 @@ def calculate_grade_summary(
     assignments: List[AssignmentRecord],
     weights: Dict[str, float],
     extra_weights: Optional[Dict[str, float]] = None,
+    grade_scale: Optional[Dict[str, float]] = None,
 ) -> GradeSummary:
     extra_weights = extra_weights or {}
+    grade_scale = grade_scale or DEFAULT_GRADE_SCALE
     weights = normalize_weights(weights)
     category_totals = calculate_category_totals(assignments, weights)
     extra_totals = calculate_category_totals(assignments, extra_weights)
@@ -139,6 +138,6 @@ def calculate_grade_summary(
         remaining_extra_credit_weight=remaining_extra_credit_weight,
         projected_min_percent=projected_min_percent,
         projected_max_percent=projected_max_percent,
-        current_letter_grade=letter_grade(normalized_current_grade),
-        course_letter_grade=letter_grade(projected_min_percent),
+        current_letter_grade=letter_grade(normalized_current_grade, grade_scale),
+        course_letter_grade=letter_grade(projected_min_percent, grade_scale),
     )

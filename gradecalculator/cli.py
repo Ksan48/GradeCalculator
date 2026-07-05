@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Dict, List, Tuple
 
 from .core import (
-    DEFAULT_CATEGORY_WEIGHTS,
+    DEFAULT_GRADE_SCALE,
     GradeSummary,
     AssignmentRecord,
     calculate_grade_summary,
@@ -43,6 +43,33 @@ def prompt_float(prompt: str, min_value: float = 0.0, max_value: float = 1000000
         return value
 
 
+def prompt_grade_scale() -> Dict[str, float]:
+    print("\nGrade ranges:")
+    for letter, threshold in DEFAULT_GRADE_SCALE.items():
+        print(f"  {letter}: {threshold:.0f}% and above")
+
+    if prompt_yes_no("Keep the default grade ranges?"):
+        return DEFAULT_GRADE_SCALE
+
+    print("\nEnter custom minimum percentages for each grade.")
+    custom_scale: Dict[str, float] = {}
+    previous_threshold = 100.0
+    for letter in ("A", "B", "C", "D", "E"):
+        while True:
+            threshold = prompt_float(
+                f"Minimum percentage for {letter} [{DEFAULT_GRADE_SCALE[letter]:.0f}]",
+                min_value=0.0,
+                max_value=previous_threshold,
+            )
+            if letter != "A" and threshold >= previous_threshold:
+                print("Thresholds must decrease from A to E.")
+                continue
+            custom_scale[letter] = threshold
+            previous_threshold = threshold
+            break
+    return custom_scale
+
+
 def prompt_extra_credit_weights() -> Dict[str, float]:
     extra_weights: Dict[str, float] = {}
     if not prompt_yes_no("Add optional extra credit categories?"):
@@ -63,13 +90,6 @@ def prompt_extra_credit_weights() -> Dict[str, float]:
 
 
 def prompt_category_weights() -> Tuple[Dict[str, float], Dict[str, float]]:
-    print("\nDefine course category weights.")
-    if prompt_yes_no("Use the fixed weights from the course template?"):
-        print("Using default category weights:\n")
-        for category, weight in DEFAULT_CATEGORY_WEIGHTS.items():
-            print(f"  - {category}: {weight * 100:.0f}%")
-        return DEFAULT_CATEGORY_WEIGHTS, prompt_extra_credit_weights()
-
     while True:
         weights: Dict[str, float] = {}
         print("\nEnter base category weights. Total must add to 100%.")
@@ -136,7 +156,7 @@ def format_percent(value: float) -> str:
     return f"{value:.2f}%"
 
 
-def print_grade_summary(summary: GradeSummary) -> None:
+def print_grade_summary(summary: GradeSummary, grade_scale: Dict[str, float]) -> None:
     print("\nGrade summary:\n")
     print(f"Current weighted average for completed work: {format_percent(summary.normalized_current_grade)} ({summary.current_letter_grade})")
     print(f"Course percent so far: {format_percent(summary.current_course_percent)}")
@@ -148,21 +168,22 @@ def print_grade_summary(summary: GradeSummary) -> None:
         print(f"Remaining extra credit opportunity: {summary.remaining_extra_credit_weight * 100:.0f}%")
     print(
         f"Estimated final grade if remaining work is 0: {format_percent(summary.projected_min_percent)} "
-        f"({letter_grade(summary.projected_min_percent)})"
+        f"({letter_grade(summary.projected_min_percent, grade_scale)})"
     )
     print(
         f"Estimated final grade if remaining work is 100: {format_percent(summary.projected_max_percent)} "
-        f"({letter_grade(summary.projected_max_percent)})"
+        f"({letter_grade(summary.projected_max_percent, grade_scale)})"
     )
 
 
 def main() -> None:
     print("GradeCalculator interactive CLI")
     print("Enter your fixed category weights and completed assignments.")
+    grade_scale = prompt_grade_scale()
     weights, extra_weights = prompt_category_weights()
     assignments = prompt_assignments(weights, extra_weights)
-    summary = calculate_grade_summary(assignments, weights, extra_weights)
-    print_grade_summary(summary)
+    summary = calculate_grade_summary(assignments, weights, extra_weights, grade_scale)
+    print_grade_summary(summary, grade_scale)
 
 
 if __name__ == "__main__":
