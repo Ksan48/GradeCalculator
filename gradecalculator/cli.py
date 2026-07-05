@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from .core import (
     DEFAULT_GRADE_SCALE,
@@ -70,6 +70,23 @@ def prompt_grade_scale() -> Dict[str, float]:
     return custom_scale
 
 
+def prompt_attendance() -> Tuple[Optional[float], Optional[float]]:
+    if not prompt_yes_no("Does attendance count toward your final grade? [y/n]"):
+        return None, None
+
+    weight_percent = prompt_float("Attendance weight (%)", min_value=0.0, max_value=100.0)
+    if prompt_yes_no("Will you receive full attendance credit? [y/n]"):
+        return weight_percent / 100.0, 100.0
+
+    total_classes = prompt_float("How many total class meetings are there?", min_value=0.01)
+    attended_classes = prompt_float(
+        "How many classes did you attend?",
+        min_value=0.0,
+    )
+    attendance_score = attended_classes / total_classes * 100.0
+    return weight_percent / 100.0, attendance_score
+
+
 def prompt_extra_credit_weights() -> Dict[str, float]:
     extra_weights: Dict[str, float] = {}
     if not prompt_yes_no("Add optional extra credit categories?"):
@@ -89,10 +106,13 @@ def prompt_extra_credit_weights() -> Dict[str, float]:
     return extra_weights
 
 
-def prompt_category_weights() -> Tuple[Dict[str, float], Dict[str, float]]:
+def prompt_category_weights(
+    attendance_weight: Optional[float] = None,
+) -> Tuple[Dict[str, float], Dict[str, float]]:
     while True:
         weights: Dict[str, float] = {}
-        print("\nEnter base category weights. Total must add to 100%.")
+        target_total = 1.0 - attendance_weight if attendance_weight else 1.0
+        print(f"\nEnter base category weights. Total must add to {target_total * 100:.0f}%.")
         while True:
             category_name = prompt_non_empty("Category name")
             weight_percent = prompt_float(
@@ -103,8 +123,10 @@ def prompt_category_weights() -> Tuple[Dict[str, float], Dict[str, float]]:
                 break
 
         total_weight = sum(weights.values())
-        if abs(total_weight - 1.0) > 1e-6:
-            print(f"\nThe total weight is {total_weight * 100:.2f}%. Please re-enter the category weights so they sum to 100%.\n")
+        if abs(total_weight - target_total) > 1e-6:
+            print(
+                f"\nThe total weight is {total_weight * 100:.2f}%. Please re-enter the category weights so they sum to {target_total * 100:.0f}%.\n"
+            )
             continue
         return weights, prompt_extra_credit_weights()
 
@@ -159,7 +181,7 @@ def format_percent(value: float) -> str:
 def print_grade_summary(summary: GradeSummary, grade_scale: Dict[str, float]) -> None:
     print("\nGrade summary:\n")
     print(f"Current weighted average for completed work: {format_percent(summary.normalized_current_grade)} ({summary.current_letter_grade})")
-    print(f"Course percent so far: {format_percent(summary.current_course_percent)}")
+    print(f"Current overall course grade: {format_percent(summary.current_course_percent)}")
     if summary.completed_extra_credit_weight > 0 or summary.remaining_extra_credit_weight > 0:
         print(f"Current extra credit earned: {format_percent(summary.extra_credit_current_bonus)}")
         print(f"Completed extra credit weight: {summary.completed_extra_credit_weight * 100:.0f}%")
@@ -170,9 +192,17 @@ def main() -> None:
     print("GradeCalculator interactive CLI")
     print("Enter your fixed category weights and completed assignments.")
     grade_scale = prompt_grade_scale()
-    weights, extra_weights = prompt_category_weights()
+    attendance_weight, attendance_score = prompt_attendance()
+    weights, extra_weights = prompt_category_weights(attendance_weight)
     assignments = prompt_assignments(weights, extra_weights)
-    summary = calculate_grade_summary(assignments, weights, extra_weights, grade_scale)
+    summary = calculate_grade_summary(
+        assignments,
+        weights,
+        extra_weights,
+        grade_scale,
+        attendance_weight,
+        attendance_score,
+    )
     print_grade_summary(summary, grade_scale)
 
 

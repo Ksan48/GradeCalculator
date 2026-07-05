@@ -70,3 +70,16 @@ def test_calculate_grade_summary_with_missing_assignments() -> None:
     assert summary.completed_weight == 0.05
     assert summary.projected_min_percent == summary.current_course_percent
     assert summary.projected_max_percent > summary.projected_min_percent
+
+
+def test_calculate_grade_summary_with_attendance_weight() -> None:
+    summary = calculate_grade_summary(
+        [],
+        {"Assignments": 0.95},
+        attendance_weight=0.05,
+        attendance_score=90.0,
+    )
+
+    assert summary.current_course_percent == 4.5
+    assert summary.projected_min_percent == 4.5
+    assert summary.projected_max_percent == 99.5

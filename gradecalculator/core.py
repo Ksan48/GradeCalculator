@@ -61,11 +61,19 @@ def clamp_percentage(value: float) -> float:
     return max(0.0, min(100.0, value))
 
 
-def normalize_weights(weights: Dict[str, float]) -> Dict[str, float]:
+def normalize_weights(
+    weights: Dict[str, float], target_total: Optional[float] = None
+) -> Dict[str, float]:
+    if not weights:
+        return {}
+    if target_total is None:
+        target_total = 1.0
     total = sum(weights.values())
     if total <= 0:
         raise ValueError("Total category weight must be greater than zero.")
-    return {category: value / total for category, value in weights.items()}
+    if target_total <= 0:
+        return {category: 0.0 for category in weights}
+    return {category: value * target_total / total for category, value in weights.items()}
 
 
 def calculate_category_totals(
@@ -86,10 +94,17 @@ def calculate_grade_summary(
     weights: Dict[str, float],
     extra_weights: Optional[Dict[str, float]] = None,
     grade_scale: Optional[Dict[str, float]] = None,
+    attendance_weight: Optional[float] = None,
+    attendance_score: Optional[float] = None,
 ) -> GradeSummary:
     extra_weights = extra_weights or {}
     grade_scale = grade_scale or DEFAULT_GRADE_SCALE
-    weights = normalize_weights(weights)
+    attendance_weight = attendance_weight or 0.0
+    if attendance_weight < 0.0 or attendance_weight > 1.0:
+        raise ValueError("Attendance weight must be between 0 and 1.")
+
+    target_weight_total = 1.0 - attendance_weight if attendance_weight > 0 else 1.0
+    weights = normalize_weights(weights, target_weight_total)
     category_totals = calculate_category_totals(assignments, weights)
     extra_totals = calculate_category_totals(assignments, extra_weights)
 
@@ -103,7 +118,7 @@ def calculate_grade_summary(
         category_percent = totals["earned"] / totals["possible"] * 100.0
         total_course_percent += category_percent * weight / 100.0
 
-    remaining_weight = max(0.0, 1.0 - completed_weight)
+    remaining_weight = max(0.0, 1.0 - completed_weight - attendance_weight)
     normalized_current_grade = (
         (total_course_percent / completed_weight * 100.0)
         if completed_weight > 0
@@ -120,6 +135,11 @@ def calculate_grade_summary(
             continue
         completed_extra_credit_weight += weight
         extra_credit_current_bonus += totals["earned"] / totals["possible"] * weight * 100.0
+
+    if attendance_weight > 0 and attendance_score is not None:
+        attendance_contribution = clamp_percentage(attendance_score) * attendance_weight / 100.0
+        total_course_percent += attendance_contribution
+        base_current_percent = total_course_percent * 100.0
 
     remaining_extra_credit_weight = max(0.0, total_extra_credit_weight - completed_extra_credit_weight)
     projected_min_percent = max(0.0, base_current_percent + extra_credit_current_bonus)
