@@ -160,20 +160,10 @@ def print_grade_summary(summary: GradeSummary, grade_scale: Dict[str, float]) ->
     print("\nGrade summary:\n")
     print(f"Current weighted average for completed work: {format_percent(summary.normalized_current_grade)} ({summary.current_letter_grade})")
     print(f"Course percent so far: {format_percent(summary.current_course_percent)}")
-    print(f"Completed course weight: {summary.completed_weight * 100:.0f}%")
-    print(f"Remaining course weight: {summary.remaining_weight * 100:.0f}%")
     if summary.completed_extra_credit_weight > 0 or summary.remaining_extra_credit_weight > 0:
         print(f"Current extra credit earned: {format_percent(summary.extra_credit_current_bonus)}")
         print(f"Completed extra credit weight: {summary.completed_extra_credit_weight * 100:.0f}%")
         print(f"Remaining extra credit opportunity: {summary.remaining_extra_credit_weight * 100:.0f}%")
-    print(
-        f"Estimated final grade if remaining work is 0: {format_percent(summary.projected_min_percent)} "
-        f"({letter_grade(summary.projected_min_percent, grade_scale)})"
-    )
-    print(
-        f"Estimated final grade if remaining work is 100: {format_percent(summary.projected_max_percent)} "
-        f"({letter_grade(summary.projected_max_percent, grade_scale)})"
-    )
 
 
 def main() -> None:
